@@ -1,12 +1,12 @@
 import express from 'express';
 import { YemotRouter } from 'yemot-router2';
-import Anthropic from '@anthropic-ai/sdk';
 
-const { ANTHROPIC_API_KEY, SECRET, ALLOWED_PHONES = '', PORT = 3000 } = process.env;
-if (!ANTHROPIC_API_KEY || !SECRET) throw new Error('חסר ANTHROPIC_API_KEY או SECRET בקובץ .env');
+const { GEMINI_API_KEY, SECRET, ALLOWED_PHONES = '', PORT = 3000 } = process.env;
+if (!GEMINI_API_KEY || !SECRET) throw new Error('חסר GEMINI_API_KEY או SECRET בהגדרות');
+if (!/^[A-Za-z0-9]+$/.test(SECRET)) throw new Error('SECRET חייב להכיל רק אותיות באנגלית ומספרים');
 
 const allowed = ALLOWED_PHONES.split(',').map(p => p.trim()).filter(Boolean);
-const ai = new Anthropic({ timeout: 20000, maxRetries: 0 });
+const MODEL = 'gemini-3.5-flash-lite';
 
 const SYSTEM = `אתה עוזר קולי בקו טלפון לציבור חרדי. ענה בעברית, בלשון נקייה ומכבדת.
 התשובה מוקראת בטלפון: עד ארבעה משפטים קצרים, בלי רשימות, סימנים או קישורים.
@@ -16,6 +16,23 @@ const SYSTEM = `אתה עוזר קולי בקו טלפון לציבור חרדי
 אל תמציא מקורות או עובדות. אם אינך יודע, אמור זאת.`;
 
 const router = YemotRouter({ timeout: '5m', uncaughtErrorHandler: e => console.error(e.message), defaults: { removeInvalidChars: true } });
+async function askGemini(history) {
+  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': GEMINI_API_KEY },
+    signal: AbortSignal.timeout(20000),
+    body: JSON.stringify({
+      systemInstruction: { parts: [{ text: SYSTEM }] },
+      contents: history.map(m => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] })),
+      generationConfig: { maxOutputTokens: 1000 }
+    })
+  });
+  if (!res.ok) throw new Error(`Gemini ${res.status}: ${await res.text()}`);
+  const data = await res.json();
+  const parts = data.candidates?.[0]?.content?.parts ?? [];
+  return parts.filter(p => p.text && !p.thought).map(p => p.text).join(' ').trim();
+}
+
 const say = data => [{ type: 'text', data }];
 
 router.get('/', async call => {
@@ -39,13 +56,7 @@ router.get('/', async call => {
     history.push({ role: 'user', content: question });
     let answer;
     try {
-      const res = await ai.messages.create({
-        model: 'claude-haiku-5-5',
-        max_tokens: 1000,
-        system: SYSTEM,
-        messages: history
-      });
-      answer = res.content.filter(b => b.type === 'text').map(b => b.text).join(' ').trim();
+      answer = await askGemini(history);
       if (!answer) throw new Error('empty answer');
       history.push({ role: 'assistant', content: answer });
     } catch (err) {
