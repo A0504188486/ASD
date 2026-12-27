@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: kav-ai
+    runtime: node
+    plan: free
+    buildCommand: npm ci
+    startCommand: node server.js
+    envVars:
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: SECRET
+        sync: false
+      - key: ALLOWED_PHONES
+        sync: false
+      - key: NODE_VERSION
+        value: "20"
