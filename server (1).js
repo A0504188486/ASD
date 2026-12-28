@@ -6,7 +6,7 @@ if (!GEMINI_API_KEY || !SECRET) throw new Error('חסר GEMINI_API_KEY או SECR
 if (!/^[A-Za-z0-9]+$/.test(SECRET)) throw new Error('SECRET חייב להכיל רק אותיות באנגלית ומספרים');
 
 const allowed = ALLOWED_PHONES.split(',').map(p => p.trim()).filter(Boolean);
-const MODEL = 'gemini-3.5-flash-lite';
+const MODEL = 'gemini-3.8-flash';
 
 const SYSTEM = `אתה עוזר קולי בקו טלפון לציבור חרדי. ענה בעברית, בלשון נקייה ומכבדת.
 התשובה מוקראת בטלפון: עד ארבעה משפטים קצרים, בלי רשימות, סימנים או קישורים.
@@ -17,14 +17,15 @@ const SYSTEM = `אתה עוזר קולי בקו טלפון לציבור חרדי
 
 const router = YemotRouter({ timeout: '5m', uncaughtErrorHandler: e => console.error(e.message), defaults: { removeInvalidChars: true } });
 async function askGemini(history) {
+  const today = new Date().toLocaleDateString('he-IL', { timeZone: 'Asia/Jerusalem' });
   const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-goog-api-key': GEMINI_API_KEY },
     signal: AbortSignal.timeout(20000),
     body: JSON.stringify({
-      systemInstruction: { parts: [{ text: SYSTEM }] },
+      systemInstruction: { parts: [{ text: `${SYSTEM}\nהתאריך היום: ${today}` }] },
       contents: history.map(m => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] })),
-      generationConfig: { maxOutputTokens: 1000 }
+      generationConfig: { maxOutputTokens: 2000, thinkingConfig: { thinkingLevel: 'low' } }
     })
   });
   if (!res.ok) throw new Error(`Gemini ${res.status}: ${await res.text()}`);
