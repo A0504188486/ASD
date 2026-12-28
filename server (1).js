@@ -6,7 +6,7 @@ if (!GEMINI_API_KEY || !SECRET) throw new Error('חסר GEMINI_API_KEY או SECR
 if (!/^[A-Za-z0-9]+$/.test(SECRET)) throw new Error('SECRET חייב להכיל רק אותיות באנגלית ומספרים');
 
 const allowed = ALLOWED_PHONES.split(',').map(p => p.trim()).filter(Boolean);
-const MODEL = 'gemini-3.8-flash';
+const MODEL = 'gemini-helium';
 
 const SYSTEM = `אתה עוזר קולי בקו טלפון לציבור חרדי. ענה בעברית, בלשון נקייה ומכבדת.
 התשובה מוקראת בטלפון: עד ארבעה משפטים קצרים, בלי רשימות, סימנים או קישורים.
