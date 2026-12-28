@@ -25,6 +25,7 @@ async function askGemini(history) {
     body: JSON.stringify({
       systemInstruction: { parts: [{ text: `${SYSTEM}\nהתאריך היום: ${today}` }] },
       contents: history.map(m => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] })),
+      tools: [{ google_search: {} }],
       generationConfig: { maxOutputTokens: 2000, thinkingConfig: { thinkingLevel: 'low' } }
     })
   });
