@@ -21,7 +21,7 @@ async function askGemini(history) {
   const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'x-goog-api-key': GEMINI_API_KEY },
-    signal: AbortSignal.timeout(20000),
+    signal: AbortSignal.timeout(40000),
     body: JSON.stringify({
       systemInstruction: { parts: [{ text: `${SYSTEM}\nהתאריך היום: ${today}` }] },
       contents: history.map(m => ({ role: m.role === 'assistant' ? 'model' : 'user', parts: [{ text: m.content }] })),
