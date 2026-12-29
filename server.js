@@ -27,7 +27,7 @@ async function askGemini(history) {
     body: JSON.stringify({
       systemInstruction: { parts: [{ text: SYSTEM }] },
       contents: history,
-      generationConfig: { maxOutputTokens: 1000 }
+      generationConfig: { maxOutputTokens: 4000 }
     })
   });
   if (!res.ok) throw new Error(`Gemini ${res.status}: ${await res.text()}`);
