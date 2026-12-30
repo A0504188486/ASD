@@ -74,7 +74,7 @@ router.get('/', async call => {
       if (history.at(-1)?.role === 'user') history.pop();
       answer = 'אירעה תקלה, נסו שוב';
     }
-    prompt = `${answer.replace(/[*#\n]/g, ' ')} לשאלה נוספת דברו ובסיום הקישו סולמית`;
+    prompt = `${answer.replace(/(\d)\.(\d)/g, '$1 נקודה $2').replace(/[*#\n]/g, ' ')} לשאלה נוספת דברו ובסיום הקישו סולמית`;
   }
   return call.id_list_message(say('תודה ולהתראות'));
 });
