@@ -7,7 +7,7 @@ if (!/^[A-Za-z0-9]+$/.test(SECRET)) throw new Error('SECRET חייב להכיל 
 if (!YEMOT_TOKEN) throw new Error('חסר YEMOT_TOKEN בהגדרות');
 
 const allowed = ALLOWED_PHONES.split(',').map(p => p.trim()).filter(Boolean);
-const MODEL = 'gemini-2.5-flash-lite';
+const MODEL = 'gemini-3.5-flash-lite';
 
 const SYSTEM = `אתה עוזר קולי בקו טלפון. ענה בעברית, בלשון נקייה ומכבדת.
 התשובה מוקראת בטלפון. בכל חשש לסכנת חיים אמור מיד לחייג 101.
