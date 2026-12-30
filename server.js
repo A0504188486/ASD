@@ -23,7 +23,6 @@ async function askGemini(history) {
     signal: AbortSignal.timeout(20000),
     body: JSON.stringify({
          systemInstruction: { parts: [{ text: `${SYSTEM}\nהתאריך והשעה כעת: ${new Date().toLocaleString('he-IL', { timeZone: 'Asia/Jerusalem' })}` }] },
-            tools: [{ google_search: {} }],
       contents: history,
       generationConfig: { maxOutputTokens: 4000 }
     })
