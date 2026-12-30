@@ -7,13 +7,10 @@ if (!/^[A-Za-z0-9]+$/.test(SECRET)) throw new Error('SECRET חייב להכיל 
 if (!YEMOT_TOKEN) throw new Error('חסר YEMOT_TOKEN בהגדרות');
 
 const allowed = ALLOWED_PHONES.split(',').map(p => p.trim()).filter(Boolean);
-const MODEL = 'gemini-3.5-flash-lite';
+const MODEL = 'gemini-2.5-flash-lite';
 
 const SYSTEM = `אתה עוזר קולי בקו טלפון לציבור חרדי. ענה בעברית, בלשון נקייה ומכבדת.
-התשובה מוקראת בטלפון: עד ארבעה משפטים קצרים, בלי רשימות, סימנים או קישורים.
-אל תעסוק ברכילות, בתרבות חילונית, בענייני צניעות או בערעור על האמונה. אמור בנימוס שאינך עוסק בכך.
-אל תפסוק הלכה. הפנה לרב.
-בשאלה רפואית הפנה לרופא. בכל חשש לסכנת חיים אמור מיד לחייג 101.
+התשובה מוקראת בטלפון. בכל חשש לסכנת חיים אמור מיד לחייג 101.
 אל תמציא מקורות או עובדות. אם אינך יודע, אמור זאת.
 השאלות מגיעות כהקלטות קוליות. ענה ישר לתוכן. אם לא שמעת דיבור ברור, בקש לחזור על השאלה.`;
 
@@ -25,7 +22,8 @@ async function askGemini(history) {
     headers: { 'Content-Type': 'application/json', 'x-goog-api-key': GEMINI_API_KEY },
     signal: AbortSignal.timeout(20000),
     body: JSON.stringify({
-      systemInstruction: { parts: [{ text: SYSTEM }] },
+         systemInstruction: { parts: [{ text: `${SYSTEM}\nהתאריך והשעה כעת: ${new Date().toLocaleString('he-IL', { timeZone: 'Asia/Jerusalem' })}` }] },
+      tools: [{ google_search: {} }],
       contents: history,
       generationConfig: { maxOutputTokens: 4000 }
     })
