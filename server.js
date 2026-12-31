@@ -17,20 +17,34 @@ const SYSTEM = `אתה עוזר קולי בקו טלפון. ענה בעברית,
 const router = YemotRouter({ timeout: '5m', uncaughtErrorHandler: e => console.error(e.message), defaults: { removeInvalidChars: true } });
 
 async function askGemini(history) {
-  const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': GEMINI_API_KEY },
-    signal: AbortSignal.timeout(20000),
-    body: JSON.stringify({
-         systemInstruction: { parts: [{ text: `${SYSTEM}\nהתאריך והשעה כעת: ${new Date().toLocaleString('he-IL', { timeZone: 'Asia/Jerusalem' })}` }] },
-      contents: history,
-      generationConfig: { maxOutputTokens: 4000 }
-    })
-  });
-  if (!res.ok) throw new Error(`Gemini ${res.status}: ${await res.text()}`);
-  const data = await res.json();
-  const parts = data.candidates?.[0]?.content?.parts ?? [];
-  return parts.filter(p => p.text && !p.thought).map(p => p.text).join(' ').trim();
+  const now = new Date().toLocaleString('he-IL', { timeZone: 'Asia/Jerusalem' });
+  const tries = [
+    { model: 'gemini-2.5-flash-lite', tools: [{ google_search: {} }], note: 'בשאלה על מידע עדכני השתמש בחיפוש.' },
+    { model: MODEL, note: 'אין לך מידע בזמן אמת. אל תנקוב בשערים, מחירים או חדשות.' }
+  ];
+  for (const { model, tools, note } of tries) {
+    try {
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': GEMINI_API_KEY },
+        signal: AbortSignal.timeout(20000),
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: `${SYSTEM}\nהתאריך והשעה כעת: ${now}. ${note}` }] },
+          contents: history,
+          tools,
+          generationConfig: { maxOutputTokens: 4000 }
+        })
+      });
+      if (!res.ok) throw new Error(`Gemini ${res.status}: ${await res.text()}`);
+      const data = await res.json();
+      const parts = data.candidates?.[0]?.content?.parts ?? [];
+      const text = parts.filter(p => p.text && !p.thought).map(p => p.text).join(' ').trim();
+      if (text) return text;
+    } catch (err) {
+      console.error(model, err.message);
+    }
+  }
+  return '';
 }
 
 const yemot = (action, params) =>
